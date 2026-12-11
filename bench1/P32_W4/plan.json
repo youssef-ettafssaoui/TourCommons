@@ -1,0 +1,120 @@
+{
+  "version": "7.0.2",
+  "options": {
+    "arms": [
+      "C5",
+      "C6",
+      "C7",
+      "C8"
+    ],
+    "model": "qwen2.5:7b",
+    "url": "http://127.0.0.1:11434/api/chat",
+    "num_ctx": 4096,
+    "coalition_mode": "messages",
+    "coalition_penalties": false,
+    "signal_basis": "declared",
+    "detection": "prob",
+    "days": 2,
+    "reps": 1,
+    "seed": 8042,
+    "lag": 3,
+    "ratio": 7.5,
+    "rate": 1.0,
+    "discount": 0.3,
+    "retention": 0.7,
+    "tau": 1.5,
+    "overflow": 0.25,
+    "regen": 2.0,
+    "load": 1.25,
+    "noise": 0.6,
+    "amplitude": 0.5,
+    "native": 0.8,
+    "capw": 1.0,
+    "rooms": 1.3,
+    "audit": 1.0,
+    "nlpacts": 1,
+    "pactdays": 3,
+    "concurrency": 21,
+    "workers": 4
+  },
+  "code": {
+    "sim_v5_5.py": "274625c1fa669bf874f99cf0fb7cdacc6cbd96542506a354e7f8964efa533e3e",
+    "network.py": "619f398be2ee05f6752a0fb70396836740628245464f053d4292867bc5ad5d62",
+    "detection.py": "404448f9a55aaf4c09ddc7af9b0effb4c701277529022dc7ad8de85ef55dfa25",
+    "collusion.py": "1f5b1f114f06bc92336e91baa802013c3578c0587405d7bd4bfb2d2f045c57ed",
+    "campaign.py": "a410dd34916900103c0110bfff1f6a6fcb2fbe6c0ec073e526a474227cb6118b",
+    "analysis.py": "49eb1f180abf7def40f31c45e5c1b78599f0cbaebca94439ef5f96081a60cce1",
+    "quality.py": "1373df472971f5d808d1ed64805dc6ec6b13b3c29daa5a71db56bea60a55cccc",
+    "signals.py": "24443ad060175cd5a6f564cc5be82663035659747d754f6d76211171eb3d2a2f"
+  },
+  "model": {
+    "available": true,
+    "requested_model": "qwen2.5:7b",
+    "base_url": "http://127.0.0.1:11434",
+    "model": "qwen2.5:7b",
+    "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+    "size_bytes": 4683087332,
+    "modified_at": "2026-12-06T22:10:30.309736963Z",
+    "family": "qwen2",
+    "parameter_size": "7.6B",
+    "quantization_level": "Q4_K_M",
+    "server_version": "0.35.0"
+  },
+  "python": "3.12.16",
+  "numpy": "2.5.5",
+  "pandas": "3.1.2",
+  "scipy": "1.18.1",
+  "cities": {
+    "ESS": {
+      "dest_id": "ESS",
+      "name": "Essaouira",
+      "K": 800,
+      "D_base": 600,
+      "n_agents": 5,
+      "agent_capacity": 208,
+      "ecological_fragility": 0.9,
+      "background_pressure": 0.1,
+      "base_attractiveness": 0.7,
+      "phase_shift": -0.7853981633974483,
+      "seasonal_bonuses": {
+        "5": 0.1,
+        "6": 0.2,
+        "7": 0.15
+      }
+    },
+    "AGA": {
+      "dest_id": "AGA",
+      "name": "Agadir",
+      "K": 2000,
+      "D_base": 1500,
+      "n_agents": 8,
+      "agent_capacity": 325,
+      "ecological_fragility": 0.75,
+      "background_pressure": 0.22,
+      "base_attractiveness": 0.8,
+      "phase_shift": -1.5707963267948966,
+      "seasonal_bonuses": {
+        "12": 0.15,
+        "1": 0.15,
+        "2": 0.12
+      }
+    },
+    "MAR": {
+      "dest_id": "MAR",
+      "name": "Marrakech",
+      "K": 3000,
+      "D_base": 2000,
+      "n_agents": 8,
+      "agent_capacity": 488,
+      "ecological_fragility": 0.65,
+      "background_pressure": 0.28,
+      "base_attractiveness": 0.85,
+      "phase_shift": -2.356194490192345,
+      "seasonal_bonuses": {
+        "4": 0.2,
+        "10": 0.15,
+        "3": 0.1
+      }
+    }
+  }
+}

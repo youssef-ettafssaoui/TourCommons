@@ -1,0 +1,145 @@
+# TourCommons sur vast.ai — plan complet
+
+Ce kit fait tourner le plan complet (8 conditions C1 à C8 × 30 réplications × 365 jours, soit 2 222 850 appels
+hôteliers) sur une carte graphique louée, avec le même modèle et la même version d'Ollama que votre pilote Mac.
+Il fonctionne avec les deux versions 7.0.2 (il détecte `--numctx` ou `--num-ctx`). Utilisez celle avec laquelle
+vous avez fait `check702`, et ne changez plus de version pendant la campagne.
+
+Fichiers du kit (déjà placés à côté de `campaign.py` dans `TourCommons702_vast.zip`) :
+
+- `setup_vast.sh` : installation, à lancer une seule fois sur la machine louée ;
+- `ollama_start.sh` : démarre Ollama avec un nombre donné de requêtes parallèles ;
+- `bench_vast.py` : mesure le débit réel de la carte (environ 30 minutes) et estime la durée et le coût du plan ;
+- `run_full.sh` : lance le plan complet avec le réglage choisi.
+
+## 1. Quelle carte
+
+**RTX 4090 (24 Go), 1 seule carte, location « On-demand ».**
+
+- 24 Go suffisent largement : le modèle occupe environ 5 Go, et chaque requête parallèle réserve environ
+  0,22 Go de cache pour un contexte de 4 096 tokens, soit environ 7 Go pour 32 requêtes simultanées.
+- Vos appels lisent beaucoup (environ 1 200 tokens de prompt) et écrivent peu (environ 105 tokens) : la puissance
+  de calcul compte. La 4090 est nettement plus rapide que la 3090 sur cette lecture, et c'est la carte la plus
+  proposée sur vast.ai, donc la plus facile à trouver à bon prix.
+- La RTX 5090 est plus puissante mais plus chère, et la version d'Ollama du pilote (0.35.0) n'est pas forcément
+  aussi bien optimisée pour les cartes les plus récentes. Ne la prenez que si le banc d'essai d'une 4090 est
+  décevant : le même banc d'essai sur une 5090 tranchera en 30 minutes.
+- Une seule carte : Ollama ne répartit pas un même modèle efficacement sur plusieurs cartes, et le code utilise
+  un seul serveur.
+
+## 2. Le template à créer (onglet Templates, puis « New »)
+
+| Champ | Valeur |
+|---|---|
+| Template name | `TourCommons-Ollama` |
+| Image path | `vastai/base-image` |
+| Version tag | `cuda-12.6.3-cudnn-devel-ubuntu22.04-py313` |
+| Launch mode | SSH (cocher « Use direct SSH connection ») |
+| Disk space | 60 Go |
+| Environment variables | aucune |
+| On-start script | vide |
+
+Tout le reste est installé par `setup_vast.sh` : Ollama 0.35.0, le modèle, un Python 3.12 avec les versions de
+numpy, pandas et scipy de votre Mac.
+
+## 3. Filtres pour choisir l'offre (onglet Search)
+
+- GPU : RTX 4090, nombre de GPU : 1 ;
+- type : **On-demand** (pas « Interruptible » : une interruption tuerait la réplication en cours) ;
+- fiabilité (Reliability) : 99 % ou plus ;
+- durée maximale (Max duration, sur la carte de l'offre) : au moins 30 jours ;
+- au moins 8 processeurs (vCPU) et 32 Go de mémoire vive ;
+- disque : 60 Go ; débit Internet : au moins 200 Mb/s (le modèle fait 4,7 Go).
+
+Triez par prix. Notez le prix horaire affiché : il sert au banc d'essai.
+
+## 4. Pas à pas
+
+Sur le Mac, ajoutez votre clé SSH dans vast.ai (Account, puis SSH Keys) avant de louer. Si vous n'en avez pas :
+`ssh-keygen -t ed25519`, puis copiez le contenu de `~/.ssh/id_ed25519.pub`.
+
+1. **Louer** l'offre choisie avec le template `TourCommons-Ollama`. Sur la carte de l'instance, le bouton
+   « Connect » donne une commande du type `ssh -p 41234 root@123.45.67.89`.
+2. **Copier le dossier** depuis le Mac (remplacez port et adresse) :
+
+   ```bash
+   cd ~/Downloads
+   scp -P 41234 -r TourCommons702 root@123.45.67.89:/workspace/
+   ```
+
+3. **Se connecter et installer** (une quinzaine de minutes, tests compris) :
+
+   ```bash
+   ssh -p 41234 root@123.45.67.89
+   cd /workspace/TourCommons702
+   bash setup_vast.sh
+   ```
+
+   Vérifiez à la fin la ligne « Empreinte du modèle identique au pilote Mac » et le résultat des tests.
+
+4. **Banc d'essai** (environ 30 minutes), avec le prix horaire de votre instance :
+
+   ```bash
+   /workspace/tcenv/bin/python bench_vast.py bench1 --price 0.40
+   ```
+
+   Il essaie 8, 16 et 32 requêtes parallèles, avec 2, 4 et 8 réplications à la fois, et affiche pour chaque
+   réglage les appels par seconde, la durée et le coût estimés du plan complet, puis la commande à lancer.
+   Le tableau est enregistré dans `bench1/bench.csv` : envoyez-le-moi avant de lancer le plan si vous voulez un
+   second avis.
+
+5. **Lancer le plan complet dans `tmux`**, pour qu'il continue quand vous fermez le terminal :
+
+   ```bash
+   tmux new -s tc
+   cd /workspace/TourCommons702
+   bash run_full.sh 16 4          # les deux nombres affichés par le banc d'essai
+   ```
+
+   Pour quitter sans arrêter : `Ctrl-b` puis `d`. Pour revenir : `ssh ...` puis `tmux attach -t tc`.
+   Si la campagne s'arrête (panne, redémarrage), relancez exactement la même commande : les réplications
+   terminées sont vérifiées et sautées, seule la réplication en cours recommence.
+
+6. **Suivre l'avancement** :
+
+   ```bash
+   ls -d /workspace/TourCommons702/full365/C*-0?? | wc -l     # réplications terminées, sur 240
+   nvidia-smi                                                  # la carte doit être occupée
+   ```
+
+7. **Rapatrier les résultats régulièrement** (depuis le Mac ; la commande ne recopie que ce qui a changé) :
+
+   ```bash
+   rsync -avz -e "ssh -p 41234" root@123.45.67.89:/workspace/TourCommons702/full365 ~/Downloads/
+   ```
+
+8. **À la fin**, rapatriez une dernière fois, vérifiez le dossier sur le Mac, puis **détruisez l'instance**
+   (Destroy). Une instance seulement arrêtée continue de facturer son disque.
+
+## 5. Ce que cela coûtera
+
+Le coût dépend du débit mesuré par le banc d'essai. À 0,40 $ de l'heure :
+
+| Débit mesuré | Durée du plan complet | Coût |
+|---:|---:|---:|
+| 1 appel/s | 26 jours | 247 $ |
+| 2 appels/s | 13 jours | 123 $ |
+| 4 appels/s | 6,4 jours | 62 $ |
+| 8 appels/s | 3,2 jours | 31 $ |
+
+Pour comparaison, votre Mac fait 0,29 appel/s (4 appels simultanés). Ces durées sont des plafonds : une ville
+effondrée ou un hôtel suspendu ne fait plus d'appels. Pour une campagne de plus d'une semaine, vast.ai permet de
+convertir une instance « On-demand » en « Reserved », moins chère, contre un engagement de durée.
+
+## 6. Règles pour que les résultats restent valides
+
+- Ne changez ni le code, ni le nombre de requêtes parallèles, ni le nombre de réplications simultanées pendant la
+  campagne. `run_full.sh` enregistre les réglages d'Ollama (`ollama_env_*.json`) et l'état de la carte
+  (`nvidia_smi_*.txt`) dans le dossier des résultats à chaque lancement.
+- Les calculs d'une carte NVIDIA ne sont pas identiques au bit près à ceux du Mac, et le nombre de requêtes
+  parallèles change légèrement les textes générés. Comparez les conditions entre elles à l'intérieur de cette
+  campagne, où elles ont toutes la même infrastructure ; ne mélangez pas ces résultats avec ceux du pilote Mac.
+- Si `setup_vast.sh` signale une empreinte de modèle différente du pilote, ne lancez pas la campagne.
+- Les 10 conditions complémentaires (LOCAL, NO_SHOCK, NO_GREEN…) ne sont pas dans ce plan : elles triplent
+  environ le nombre d'appels. Lancez-les ensuite dans un autre dossier avec la même graine (`--seed 40042`, celle du protocole), pour que
+  les réplications restent appariées.
